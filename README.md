@@ -35,10 +35,10 @@ no installer and no runtime are needed.
    The status turns green and the radio's name appears when connected. Start SmartSDR first; if actions
    report "no active slice" right after connecting, click Disconnect and Connect again.
 3. Recommended: **Settings > Install .exe in %APPDATA%** copies SliceTrigger and your settings to
-   `%APPDATA%\SliceTrigger`, creates a desktop shortcut and restarts from there. Then use
+   `%APPDATA%\SliceTrigger`, adds it to **VA3MW Tools** in the Start menu, creates a desktop shortcut and restarts from there. Then use
    **Copy N1MM macro** again so your function keys point to the installed copy. (If your Windows user
    name contains a space, the path will too, and N1MM cannot run it; use a folder like `C:\Ham` instead.)
-   **Settings > Create desktop shortcut** on its own just adds the shortcut.
+   **Settings > Create desktop shortcut** and **Add to VA3MW Tools (Start menu)** on their own just add the shortcut.
 4. Use **Action > Add** to create actions and check each one with **Action > Test**. The bottom line shows `OK` or the error.
 
 The main window is deliberately small so it can stay on screen while you
@@ -225,7 +225,7 @@ On non-Windows systems `go build` produces a headless build (no GUI) for develop
 | `version.go`, `VERSION` | release version; `VERSION` also holds the exe's SHA-256 for the updater |
 | `update.go` | update check, download, checksum, swap |
 | `install.go` | install to `%APPDATA%\SliceTrigger` |
-| `shortcut_windows.go` | desktop shortcut |
+| `shortcut_windows.go` | desktop and Start menu shortcuts |
 | `internal/sticon`, `tools/mkicon` | the ST icon (drawn in code) and its generator |
 | `assets/` | generated `.ico` |
 | `gui_windows.go` | walk GUI: main window, log window, edit dialog, status light |

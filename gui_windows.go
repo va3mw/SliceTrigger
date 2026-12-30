@@ -105,7 +105,8 @@ func runApp() {
 					Checkable: true, Checked: cfg.EscStopsDVK, OnTriggered: g.onEscToggle},
 				Separator{},
 				Action{Text: "&Install .exe in %APPDATA% (recommended)...", OnTriggered: g.onInstall},
-				Action{Text: "Create &desktop shortcut", OnTriggered: g.onShortcut},
+				Action{Text: "Create &desktop shortcut", OnTriggered: func() { g.onShortcut("Desktop", createDesktopShortcut) }},
+				Action{Text: "Add to &VA3MW Tools (Start menu)", OnTriggered: func() { g.onShortcut("Start menu", createToolsShortcut) }},
 			}},
 			Action{Text: "&Log", OnTriggered: g.showLog},
 			Menu{Text: "&Help", Items: []MenuItem{
@@ -288,24 +289,26 @@ func (g *gui) showState(connected bool, text string) {
 	g.badge.set(g.mw.Handle(), state)
 }
 
-func (g *gui) onShortcut() {
+// onShortcut makes a shortcut to the running exe; where names it in the log.
+func (g *gui) onShortcut(where string, create func(exe string) (string, error)) {
 	exe, err := os.Executable()
 	if err != nil {
-		g.logf("Desktop shortcut failed: %v", err)
+		g.logf("%s shortcut failed: %v", where, err)
 		return
 	}
 	go func() {
-		p, err := createDesktopShortcut(exe)
+		p, err := create(exe)
 		if err != nil {
-			g.logf("Desktop shortcut failed: %v", err)
+			g.logf("%s shortcut failed: %v", where, err)
 			return
 		}
-		g.logf("Desktop shortcut created: %s", p)
+		g.logf("%s shortcut created: %s", where, p)
 	}()
 }
 
 // onInstall copies SliceTrigger and its settings to %APPDATA%\SliceTrigger,
-// points the desktop shortcut there and restarts from the installed copy.
+// adds it to VA3MW Tools in the Start menu, points the desktop shortcut there
+// and restarts from the installed copy.
 func (g *gui) onInstall() {
 	exe, err := os.Executable()
 	if err != nil {
@@ -323,7 +326,7 @@ func (g *gui) onInstall() {
 		return
 	}
 	msg := "Install SliceTrigger to\n\n" + dir + "\n\n" +
-		"Your current settings and actions are copied there, a desktop shortcut is created, " +
+		"Your current settings and actions are copied there, it is added to " + toolsGroup + " in the Start menu, a desktop shortcut is created, " +
 		"and SliceTrigger restarts from the new location. Updates will install there too.\n\n" +
 		"Afterwards, use Action > Copy N1MM macro again so your N1MM function keys point to the new location " +
 		"(the old lines keep working as long as this copy stays where it is)."
@@ -341,6 +344,11 @@ func (g *gui) onInstall() {
 		return
 	}
 	g.logf("Installed to %s", installed)
+	if p, err := createToolsShortcut(installed); err != nil {
+		g.logf("Start menu shortcut failed: %v", err)
+	} else {
+		g.logf("Start menu shortcut created: %s", p)
+	}
 	if p, err := createDesktopShortcut(installed); err != nil {
 		g.logf("Desktop shortcut failed: %v", err)
 	} else {
@@ -378,7 +386,7 @@ func (g *gui) onAbout() {
 			"N1MM Logger+ function keys for FlexRadio, relays and more.\n\n"+
 			"Authors: Mike VA3MW and Claude (Anthropic)\n\n"+
 			"%s\n(Help > SliceTrigger on GitHub opens it)\n\n"+
-			"MIT License", Version, repoURL),
+			"MIT License. Not related to FlexRadio. Report problems as a GitHub issue.", Version, repoURL),
 		walk.MsgBoxIconInformation)
 }
 

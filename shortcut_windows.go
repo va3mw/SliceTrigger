@@ -11,13 +11,26 @@ import (
 
 const createNoWindow = 0x08000000
 
+// toolsGroup is the Start menu folder shared by VA3MW's programs.
+const toolsGroup = "VA3MW Tools"
+
 // createDesktopShortcut puts SliceTrigger.lnk on the current user's desktop
 // (wherever Windows has it, including a OneDrive-redirected desktop) and
-// returns its path. It uses the WScript.Shell COM object via PowerShell; the
+// returns its path.
+func createDesktopShortcut(exe string) (string, error) { return createShortcut("Desktop", "", exe) }
+
+// createToolsShortcut adds SliceTrigger to VA3MW Tools in the Start menu.
+func createToolsShortcut(exe string) (string, error) {
+	return createShortcut("Programs", toolsGroup, exe)
+}
+
+// createShortcut puts SliceTrigger.lnk in subfolder of a Windows special
+// folder. It uses the WScript.Shell COM object via PowerShell; the
 // paths go in through environment variables so no quoting is needed.
-func createDesktopShortcut(exe string) (string, error) {
+func createShortcut(place, subfolder, exe string) (string, error) {
 	script := `$ErrorActionPreference = 'Stop'
-$d = [Environment]::GetFolderPath('Desktop')
+$d = [Environment]::GetFolderPath($env:ST_PLACE)
+if ($env:ST_SUB) { $d = Join-Path $d $env:ST_SUB; [void](New-Item -ItemType Directory -Force $d) }
 $p = Join-Path $d 'SliceTrigger.lnk'
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut($p)
 $s.TargetPath = $env:ST_TARGET
@@ -27,7 +40,7 @@ $s.Description = 'SliceTrigger'
 $s.Save()
 Write-Output $p`
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
-	cmd.Env = append(os.Environ(), "ST_TARGET="+exe, "ST_DIR="+filepath.Dir(exe))
+	cmd.Env = append(os.Environ(), "ST_PLACE="+place, "ST_SUB="+subfolder, "ST_TARGET="+exe, "ST_DIR="+filepath.Dir(exe))
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
